@@ -30,7 +30,8 @@ const Login = () => {
       if (user.mustChangePwd) {
         // Redirect to password change — handled inline for now
       }
-      const dest = from || (user.role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard');
+      const defaultDest = user.role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard';
+      const dest = from && from !== '/login' ? from : defaultDest;
       navigate(dest, { replace: true });
     } catch (err) {
       toastError(getErrorMessage(err));
