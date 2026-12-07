@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "render-build": "npm install --include=dev && npm --prefix server install --omit=dev && npm run build",
+    "start": "npm --prefix server start",
     "lint": "eslint .",
     "preview": "vite preview"
   },

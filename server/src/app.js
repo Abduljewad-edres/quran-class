@@ -1,3 +1,5 @@
+const path         = require('path');
+const fs           = require('fs');
 const express      = require('express');
 const helmet       = require('helmet');
 const cors         = require('cors');
@@ -21,11 +23,15 @@ const settingsRoutes     = require('./routes/settings.routes');
 
 const app = express();
 
+// Trust Render / reverse-proxy headers for rate limiting & req.ip
+app.set('trust proxy', 1);
+
 // ── Security ──────────────────────────────────────────────────
-app.use(helmet());
+app.use(helmet({ contentSecurityPolicy: false }));
 
 const allowedOrigins = [
   process.env.CLIENT_URL,
+  process.env.RENDER_EXTERNAL_URL,
   'http://localhost:5173',
   'http://localhost:3000',
 ].filter(Boolean);
@@ -86,10 +92,23 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/reports',       reportRoutes);
 app.use('/api/settings',      settingsRoutes);
 
-// ── 404 ───────────────────────────────────────────────────────
-app.use((req, res) => {
+// ── API 404 ───────────────────────────────────────────────────
+app.use('/api', (req, res) => {
   res.status(404).json({ success: false, message: `Route ${req.method} ${req.originalUrl} not found` });
 });
+
+// ── Serve Frontend (production build) ─────────────────────────
+const distPath = path.resolve(__dirname, '../../dist');
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(distPath, 'index.html'));
+  });
+} else {
+  app.use((req, res) => {
+    res.status(404).json({ success: false, message: `Route ${req.method} ${req.originalUrl} not found` });
+  });
+}
 
 // ── Global error handler ──────────────────────────────────────
 app.use(errorHandler);
