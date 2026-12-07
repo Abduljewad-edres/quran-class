@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth }  from '../../context/AuthContext';
 import { useToast } from '../../components/ui/Toast';
 import Button  from '../../components/ui/Button';
@@ -13,8 +14,9 @@ const Login = () => {
   const navigate  = useNavigate();
   const location  = useLocation();
 
-  const [form,    setForm]    = useState({ username: '', password: '' });
-  const [loading, setLoading] = useState(false);
+  const [form,         setForm]         = useState({ username: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading,      setLoading]      = useState(false);
 
   const handleChange = (e) =>
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
@@ -64,11 +66,22 @@ const Login = () => {
             id="password"
             label="Password"
             name="password"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             value={form.password}
             onChange={handleChange}
             autoComplete="current-password"
             required
+            endAdornment={
+              <button
+                type="button"
+                className={styles.eyeBtn}
+                onClick={() => setShowPassword(prev => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                title={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
+            }
           />
           <Button type="submit" loading={loading} className={styles.submitBtn}>
             Sign In
