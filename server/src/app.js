@@ -1,5 +1,3 @@
-const path         = require('path');
-const fs           = require('fs');
 const express      = require('express');
 const helmet       = require('helmet');
 const cors         = require('cors');
@@ -29,9 +27,14 @@ app.set('trust proxy', 1);
 // ── Security ──────────────────────────────────────────────────
 app.use(helmet({ contentSecurityPolicy: false }));
 
+const clientUrls = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map(u => u.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 const allowedOrigins = [
-  process.env.CLIENT_URL,
-  process.env.RENDER_EXTERNAL_URL,
+  ...clientUrls,
+  process.env.RENDER_EXTERNAL_URL?.replace(/\/+$/, ''),
   'http://localhost:5173',
   'http://localhost:3000',
 ].filter(Boolean);
@@ -40,7 +43,8 @@ app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (mobile apps, curl, etc.)
     if (!origin) return callback(null, true);
-    if (allowedOrigins.some(o => origin.startsWith(o))) {
+    const normalizedOrigin = origin.replace(/\/+$/, '');
+    if (allowedOrigins.includes(normalizedOrigin)) {
       return callback(null, true);
     }
     // In development allow all
@@ -92,23 +96,10 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/reports',       reportRoutes);
 app.use('/api/settings',      settingsRoutes);
 
-// ── API 404 ───────────────────────────────────────────────────
-app.use('/api', (req, res) => {
+// ── 404 ───────────────────────────────────────────────────────
+app.use((req, res) => {
   res.status(404).json({ success: false, message: `Route ${req.method} ${req.originalUrl} not found` });
 });
-
-// ── Serve Frontend (production build) ─────────────────────────
-const distPath = path.resolve(__dirname, '../../dist');
-if (fs.existsSync(distPath)) {
-  app.use(express.static(distPath));
-  app.get('*', (req, res) => {
-    res.sendFile(path.join(distPath, 'index.html'));
-  });
-} else {
-  app.use((req, res) => {
-    res.status(404).json({ success: false, message: `Route ${req.method} ${req.originalUrl} not found` });
-  });
-}
 
 // ── Global error handler ──────────────────────────────────────
 app.use(errorHandler);
